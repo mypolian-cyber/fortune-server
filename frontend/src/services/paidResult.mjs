@@ -1,3 +1,5 @@
+import { ANNUAL_FORTUNE_YEAR, isAnnualService, verifyAnnualResult } from './fortuneYear.mjs'
+
 export async function fetchPaidResult(serviceType, source, api, targetYear = new Date().getFullYear()) {
   const person = f => ({ year: Number(f.year), month: Number(f.month), day: Number(f.day),
     hour: f.hour ?? null, minute: 0, gender: f.gender, calendar: f.calendar || 'solar', is_leap: !!f.is_leap })
@@ -19,7 +21,8 @@ export async function fetchPaidResult(serviceType, source, api, targetYear = new
   } else if (serviceType === 'year_full' || serviceType === 'life') {
     if (!source?.form) throw new Error('Missing fortune form')
     const form = source.form
-    result = await api.calculateSaju({ ...form, ...person(form), service_type: serviceType, target_year: targetYear })
+    result = await api.calculateSaju({ ...form, ...person(form), service_type: serviceType, target_year: isAnnualService(serviceType) ? ANNUAL_FORTUNE_YEAR : targetYear })
+    if (isAnnualService(serviceType)) verifyAnnualResult(result)
     data = { ...result, form: { ...form, service_type: serviceType } }
   } else throw new Error('Unknown paid service')
   if (!result?.success) throw new Error('Result not ready')
