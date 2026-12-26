@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import usePaymentPrices from '../services/usePaymentPrices'
 import { MonthlyWaveChart, DaewoonWaveChart } from '../components/WaveChart'
 import html2canvas from 'html2canvas'
 import jsPDF from 'jspdf'
@@ -161,6 +162,7 @@ function renderReading(text) {
 }
 
 export default function Result({ data, onBack, onGoonghap, onServiceChange, onUpgrade, loadingNext }) {
+  const priceLabel = usePaymentPrices()
   const [showRaw, setShowRaw] = useState(false)
   const isGoonghap = data?.type === 'goonghap'
   const reading = data?.reading || ''
@@ -184,24 +186,24 @@ export default function Result({ data, onBack, onGoonghap, onServiceChange, onUp
 
   const NEXT_PRODUCTS = {
     year: [
-      { label: '올해 운세 FULL', sub: '월별로 언제 치고 언제 쉴지', price: '990원', type: 'year_full' },
-      { label: '우리 궁합', sub: '우리 왜 이렇게 잘 맞아?', price: '1,990원', type: 'goonghap' },
+      { label: '올해 운세 FULL', sub: '월별로 언제 치고 언제 쉴지', price: '1,100원', type: 'year_full' },
+      { label: '우리 궁합', sub: '우리 왜 이렇게 잘 맞아?', price: '2,200원', type: 'goonghap' },
     ],
     year_full: [
-      { label: '우리 궁합', sub: '우리 왜 이렇게 잘 맞아?', price: '1,990원', type: 'goonghap' },
-      { label: '평생 운세', sub: '내가 왜 이런 사람인지 이제 알겠어', price: '3,900원', type: 'life' },
+      { label: '우리 궁합', sub: '우리 왜 이렇게 잘 맞아?', price: '2,200원', type: 'goonghap' },
+      { label: '평생 운세', sub: '내가 왜 이런 사람인지 이제 알겠어', price: '4,200원', type: 'life' },
     ],
     life: [
-      { label: '올해 운세 FULL', sub: '올해 구체적인 흐름이 궁금해', price: '990원', type: 'year_full' },
-      { label: '이 일은 이루어질까?', sub: 'YES or NO, 지금 바로 확인해', price: '990원', type: 'yukim' },
+      { label: '올해 운세 FULL', sub: '올해 구체적인 흐름이 궁금해', price: '1,100원', type: 'year_full' },
+      { label: '이 일은 이루어질까?', sub: 'YES or NO, 지금 바로 확인해', price: '1,100원', type: 'yukim' },
     ],
     goonghap: [
-      { label: '평생 운세', sub: '내가 왜 이런 사람인지 이제 알겠어', price: '3,900원', type: 'life' },
-      { label: '이 일은 이루어질까?', sub: 'YES or NO, 지금 바로 확인해', price: '990원', type: 'yukim' },
+      { label: '평생 운세', sub: '내가 왜 이런 사람인지 이제 알겠어', price: '4,200원', type: 'life' },
+      { label: '이 일은 이루어질까?', sub: 'YES or NO, 지금 바로 확인해', price: '1,100원', type: 'yukim' },
     ],
     yukim: [
-      { label: '올해 운세 FULL', sub: '올해 전체 흐름이 궁금해', price: '990원', type: 'year_full' },
-      { label: '우리 궁합', sub: '우리 왜 이렇게 잘 맞아?', price: '1,990원', type: 'goonghap' },
+      { label: '올해 운세 FULL', sub: '올해 전체 흐름이 궁금해', price: '1,100원', type: 'year_full' },
+      { label: '우리 궁합', sub: '우리 왜 이렇게 잘 맞아?', price: '2,200원', type: 'goonghap' },
     ],
   }
 
@@ -467,7 +469,7 @@ export default function Result({ data, onBack, onGoonghap, onServiceChange, onUp
                 color: '#a78bfa', fontSize: '12px', fontWeight: '700',
                 background: 'rgba(167,139,250,0.15)',
                 padding: '4px 10px', borderRadius: '20px', whiteSpace: 'nowrap',
-              }}>{loadingNext ? '...' : p.price}</div>
+              }}>{loadingNext ? '...' : priceLabel(p.type)}</div>
             </button>
           ))}
         </div>
