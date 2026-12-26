@@ -50,3 +50,14 @@ Tests use mocked PortOne calls and a disposable in-memory SQLite database; no cu
 6. Confirm the separate paid-content authorization issue: calculation endpoints in the GitHub base do not enforce server-side entitlement. The recovery patch does not alter the existing multi-channel calculation APIs. Harden with actual production route and client compatibility review before relying on them as a paywall.
 
 No real payment or refund should be initiated by these tests.
+
+## 2027 annual product rollout
+
+- Public free `year` and paid `year_full` are fixed to 2027, including requests from stale browsers; birth year and product IDs/prices are unchanged. Lifetime/compatibility retain their independent reference-year behavior.
+- The annual MBTI score includes 2027 丁未, and the annual daewoon reference is the target year end. If the daewoon changes during 2027, the prompt includes the transition date. Exact date-level prediction is not implemented.
+- The 12 chart points use the representative pillar after each Gregorian month's principal solar-term boundary: 1월 辛丑, 2월 壬寅, 3월 癸卯, 4월 甲辰, 5월 乙巳, 6월 丙午, 7월 丁未, 8월 戊申, 9월 己酉, 10월 庚戌, 11월 辛亥, 12월 壬子. The generalized month calculation also replaces the incorrect old 2026 hardcoded fallback. January belongs to the preceding solar-term year before Lichun.
+- Chart values and month rankings are passed to both AI prompts. The annual reading cache has a new versioned key and target year; old data is retained, not deleted. Do not reuse previous erroneous 2027 readings.
+- Confirm deployed backend returns `target_year: 2027` and all twelve 2027 monthly chart points before switching the frontend; frontend refuses a stale/missing annual response. Preserve existing payment recovery context and receipt policy, and deploy both sides together.
+- Validate with synthetic birth data (not customer data): a free reading, a paid TEST-channel reading and result-page upgrade, and a mobile redirect. Confirm the returned AI text, chart and payment product label all identify 2027. The mocked tests do not call the live AI backend or PG.
+
+Verification of the 2027 update: 25 Python tests and 13 Node tests passed; Vite build passed (existing large-bundle warning).
