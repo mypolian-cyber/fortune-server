@@ -11,6 +11,7 @@ from app.services.prompt_principles import (
     build_relation_context,
 )
 from app.engines.monthly_engine import get_best_worst_months
+from app.engines.annual_calendar import ANNUAL_FORTUNE_YEAR, ANNUAL_SERVICES, year_pillar
 
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 
@@ -336,6 +337,28 @@ def _build_prompt(
 {COMMON_PRINCIPLES}
 """
 
+    if service_type in ANNUAL_SERVICES:
+        pillar = year_pillar(target_year)
+        month_context = "\n".join(
+            f"  {m['month']}: {m['wolju']}, {m['quality_label']} ({m['quality_score']})"
+            for m in monthly_chart
+        )
+        transitions = ", ".join(
+            f"{d.get('startDate', '')}: {d.get('ganzi', '')}"
+            for d in daewoon if str(d.get("startDate", "")).startswith(str(target_year))
+        ) or "없음"
+        header += f"""
+[연간운세 계산 근거 — 독자에게 전문용어로 노출하지 않음]
+해석 대상: {target_year}년 양력 1월~12월. 현재 날짜나 호출 시점의 연도가 기준이 아니다.
+입춘 이후 세운: {pillar['stem']}{pillar['branch']}. 1월은 전년도 세운의 소한 이후 월주를 적용.
+대운 및 성향 스코어는 {target_year}년 연말 기준. 연중 대운 전환: {transitions}.
+월별 대표값(각 양력 월의 절입 이후 기준, 날짜별 정밀 운세 아님):
+{month_context}
+좋은 달: {best_months}
+주의할 달: {worst_months}
+위 계산값에 맞춰 월별 흐름과 연간 해석을 작성하고 다른 해를 올해라고 가정하지 말 것.
+고객에게 표시되는 연도는 항상 {target_year}년으로 명시할 것. 월별 좋고 나쁨을 임의로 반대로 해석하지 말 것.
+"""
     if service_type == "year":
         return header + _prompt_year_free(target_year, origin_type, current_type, overall_flow)
     elif service_type == "year_full":
@@ -367,7 +390,7 @@ def _prompt_year_free(target_year, origin_type, current_type, overall_flow):
 
 [타고난 기질] {origin_type}
 [현재 모드] {current_type}  
-[올해 전체 흐름] {overall_flow}
+[{target_year}년 전체 흐름] {overall_flow}
 [대상 연도] {target_year}년
 
 아래 형식으로 정확히 1,000자 이상 작성하세요.
@@ -376,23 +399,23 @@ def _prompt_year_free(target_year, origin_type, current_type, overall_flow):
 
 후아모가 이렇게 생각해 🤍
 
-(타고난 기질과 올해 에너지를 친근하게 2~3줄 소개)
+(타고난 기질과 {target_year}년 에너지를 친근하게 2~3줄 소개)
 
 ✨ {target_year}년 한 줄 요약
-(올해를 한 문장으로 — 임팩트 있게)
+({target_year}년을 한 문장으로 — 임팩트 있게)
 
 📅 좋은 달 & 조심할 달
 (좋은 달 2~3개, 조심할 달 1~2개 — 구체적 이유와 함께)
 
-🔑 올해 핵심 키워드
-(올해를 관통하는 키워드 3개 — 각각 한 줄 설명)
+🔑 {target_year}년 핵심 키워드
+({target_year}년을 관통하는 키워드 3개 — 각각 한 줄 설명)
 
-🎯 올해 가장 중요한 것
+🎯 {target_year}년 가장 중요한 것
 (지금 당장 집중해야 할 것 — 구체적으로)
 
 💫 풀버전 미리보기
 (돈의 흐름, 사랑, 인간관계 변화에 대해 살짝 언급하며 궁금증 유발)
-"더 자세히 알고 싶다면 올해 운세 FULL에서 확인해봐 🔮"
+"더 자세히 알고 싶다면 {target_year}년 운세 FULL에서 확인해봐 🔮"
 """
 
 def _prompt_year_full(
@@ -402,7 +425,7 @@ def _prompt_year_full(
     month_summary = ""
     if monthly_chart:
         for m in monthly_chart:
-            month_summary += f"  {m['month']}월: {m['quality_label']}\n"
+            month_summary += f"  {m['month']}: {m['quality_label']}\n"
 
     return f"""
 당신은 한국 최고의 사주 운세 전문가 후아모입니다.
@@ -416,7 +439,7 @@ def _prompt_year_full(
 
 [타고난 기질] {origin_type}
 [현재 모드] {current_type}
-[올해 전체 흐름] {overall_flow}
+[{target_year}년 전체 흐름] {overall_flow}
 [대상 연도] {target_year}년
 [월별 에너지]
 {month_summary}
@@ -431,10 +454,10 @@ def _prompt_year_full(
 
 후아모가 이렇게 생각해 🤍
 
-(타고난 기질과 올해 에너지 전체 조망 — 200자 이상, 따뜻하게)
+(타고난 기질과 {target_year}년 에너지 전체 조망 — 200자 이상, 따뜻하게)
 
-📊 {target_year}년 올해 한 줄 요약
-(올해를 한 문장으로 임팩트 있게 — 그 아래 전체 흐름 300자 이상 설명)
+📊 {target_year}년 한 줄 요약
+({target_year}년을 한 문장으로 임팩트 있게 — 그 아래 전체 흐름 300자 이상 설명)
 
 ✨ 기회의 달 TOP3
 (가장 좋은 달 3개 — 각각 왜 좋은지, 뭘 하면 좋은지 구체적으로. 300자 이상)
@@ -461,10 +484,10 @@ def _prompt_year_full(
 (몸과 마음 관리법 — 구체적으로. 200자 이상)
 이 풀이는 참고용이며 건강 문제는 반드시 전문의와 상담하세요.
 
-🎯 올해를 100점 만점으로 평가하면
+🎯 {target_year}년을 100점 만점으로 평가하면
 (점수와 이유 — 솔직하게. 200자 이상)
 
-💑 올해 당신에게 들어오는 사람의 특징
+💑 {target_year}년 당신에게 들어오는 사람의 특징
 (어떤 사람이 인연이 될지 — 궁합 구매 유도. 200자 이상)
 "이 사람과의 궁합이 궁금하다면? 우리 궁합에서 확인해봐 💑"
 
@@ -539,7 +562,7 @@ def _prompt_life(origin_type, current_type, overall_flow, daewoon_quality):
 
 🌟 인생 총평
 (당신의 인생을 한 편의 드라마로 요약 — 감동적으로. 500자 이상)
-"당신의 올해 운세가 궁금하다면? 올해 운세 FULL에서 확인해봐 🔮"
+"당신의 {ANNUAL_FORTUNE_YEAR}년 운세가 궁금하다면? {ANNUAL_FORTUNE_YEAR}년 운세 FULL에서 확인해봐 🔮"
 """
 
 def _prompt_goonghap(origin_type, current_type):
@@ -594,7 +617,7 @@ def _prompt_goonghap(origin_type, current_type):
 
 🌟 후아모의 마지막 한마디
 (두 사람에게 따뜻한 응원. 200자 이상)
-"이 사람과 함께하는 올해가 궁금하다면? 올해 운세 FULL에서 확인해봐 🔮"
+"이 사람과 함께하는 {ANNUAL_FORTUNE_YEAR}년이 궁금하다면? {ANNUAL_FORTUNE_YEAR}년 운세 FULL에서 확인해봐 🔮"
 """
 
 
@@ -881,7 +904,7 @@ def _prompt_life_part4(origin_type, current_type, overall_flow, daewoon_quality,
 
 💌 후아모의 마지막 한마디
 (따뜻하고 희망적인 마무리 — 300자 이상)
-"당신의 올해 운세가 궁금하다면? 올해 운세 FULL에서 확인해봐 🔮"
+"당신의 {ANNUAL_FORTUNE_YEAR}년 운세가 궁금하다면? {ANNUAL_FORTUNE_YEAR}년 운세 FULL에서 확인해봐 🔮"
 """
 
 
@@ -949,5 +972,5 @@ def _prompt_life(origin_type, current_type, overall_flow, daewoon_quality):
 
 🌟 인생 총평
 (당신의 인생을 한 편의 드라마로 요약 — 감동적으로. 500자 이상)
-"당신의 올해 운세가 궁금하다면? 올해 운세 FULL에서 확인해봐 🔮"
+"당신의 {ANNUAL_FORTUNE_YEAR}년 운세가 궁금하다면? {ANNUAL_FORTUNE_YEAR}년 운세 FULL에서 확인해봐 🔮"
 """
