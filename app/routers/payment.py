@@ -12,6 +12,7 @@ from sqlalchemy import or_, select
 import httpx
 
 from app.database import get_db, Payment
+from app.engines.annual_calendar import ANNUAL_FORTUNE_YEAR
 from app.models.unified_payment import UnifiedPayment
 from app.services.payment_validation import PaymentValidationError, validate_paid_payment, verify_webhook
 
@@ -31,7 +32,7 @@ PRICE_MAP = {
     "yukim":     int(os.getenv("PRICE_YUKSYO",    990)),
 }
 SERVICE_NAMES = {
-    "year_full": "올해 기운 풀버전",
+    "year_full": f"{ANNUAL_FORTUNE_YEAR}년 운세 FULL",
     "life":      "평생 기운",
     "goonghap":  "우리 궁합",
     "yukim":     "지금 이 질문",
