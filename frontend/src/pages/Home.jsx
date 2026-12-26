@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import usePaymentPrices from '../services/usePaymentPrices'
 import { calculateSaju } from '../services/api'
+import { ANNUAL_FORTUNE_YEAR, ANNUAL_LABEL, ANNUAL_FULL_LABEL, verifyAnnualResult } from '../services/fortuneYear.mjs'
 
 const fontLink = document.createElement('link')
 fontLink.href = 'https://fonts.googleapis.com/css2?family=Gaegu:wght@700&display=swap'
@@ -24,9 +25,9 @@ const HOURS = [
 ]
 
 const SERVICES = [
-  { value: 'year',      label: '올해 내 운세',        sub: '사주로 보는 2026년 흐름',                      price: '무료',    free: true,
+  { value: 'year',      label: ANNUAL_LABEL,        sub: `사주로 보는 ${ANNUAL_FORTUNE_YEAR}년 흐름`,                      price: '무료',    free: true,
     color: { base:'rgba(16,185,129,0.15)', glow:'rgba(16,185,129,0.5)', border:'rgba(52,211,153,0.5)', highlight:'rgba(52,211,153,0.3)', text:'#34d399', priceColor:'#34d399' } },
-  { value: 'year_full', label: '올해 운세 FULL',      sub: '월별로 언제 치고 언제 쉴지',                  price: '1,100원', free: false, hot: true,
+  { value: 'year_full', label: ANNUAL_FULL_LABEL,      sub: '월별로 언제 치고 언제 쉴지',                  price: '1,100원', free: false, hot: true,
     color: { base:'rgba(245,158,11,0.15)', glow:'rgba(251,191,36,0.5)', border:'rgba(251,191,36,0.5)', highlight:'rgba(251,191,36,0.3)', text:'#fbbf24', priceColor:'#fbbf24' } },
   { value: 'life',      label: '평생 운세',           sub: '내가 왜 이런 사람인지 이제 알겠어',           price: '4,200원', free: false,
     color: { base:'rgba(139,92,246,0.15)', glow:'rgba(167,139,250,0.5)', border:'rgba(167,139,250,0.5)', highlight:'rgba(167,139,250,0.3)', text:'#c4b5fd', priceColor:'#c4b5fd' } },
@@ -103,11 +104,11 @@ export default function Home({ onResult, onGoonghap, onYukim, onGoPrivacy, onGoC
         minute: 0,
         gender: form.gender,
         service_type: form.service_type,
-        target_year: new Date().getFullYear(),
+        target_year: ANNUAL_FORTUNE_YEAR,
         calendar: form.calendar,
         is_leap: form.is_leap || false,
       })
-      onResult({ ...result, form })
+      onResult({ ...verifyAnnualResult(result), form })
     } catch (e) {
       setError('앗, 뭔가 잘못됐어. 다시 시도해봐 🤍')
     } finally {
