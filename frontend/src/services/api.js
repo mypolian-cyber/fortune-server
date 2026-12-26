@@ -7,7 +7,7 @@ const api = axios.create({
 
 // 사주 계산
 export const calculateSaju = (data) =>
-  api.post('/saju/calculate', data).then(r => r.data)
+  api.post('/saju/calculate', data, { timeout: data.service_type === 'year' ? 30000 : 120000 }).then(r => r.data)
 
 // 가격 조회
 export const getPrice = (serviceType) =>
