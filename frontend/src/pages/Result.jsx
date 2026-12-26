@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ANNUAL_FORTUNE_YEAR, ANNUAL_LABEL, ANNUAL_FULL_LABEL, isAnnualService } from '../services/fortuneYear.mjs'
 import usePaymentPrices from '../services/usePaymentPrices'
 import { MonthlyWaveChart, DaewoonWaveChart } from '../components/WaveChart'
 import html2canvas from 'html2canvas'
@@ -186,7 +187,7 @@ export default function Result({ data, onBack, onGoonghap, onServiceChange, onUp
 
   const NEXT_PRODUCTS = {
     year: [
-      { label: '올해 운세 FULL', sub: '월별로 언제 치고 언제 쉴지', price: '1,100원', type: 'year_full' },
+      { label: ANNUAL_FULL_LABEL, sub: '월별로 언제 치고 언제 쉴지', price: '1,100원', type: 'year_full' },
       { label: '우리 궁합', sub: '우리 왜 이렇게 잘 맞아?', price: '2,200원', type: 'goonghap' },
     ],
     year_full: [
@@ -194,7 +195,7 @@ export default function Result({ data, onBack, onGoonghap, onServiceChange, onUp
       { label: '평생 운세', sub: '내가 왜 이런 사람인지 이제 알겠어', price: '4,200원', type: 'life' },
     ],
     life: [
-      { label: '올해 운세 FULL', sub: '올해 구체적인 흐름이 궁금해', price: '1,100원', type: 'year_full' },
+      { label: ANNUAL_FULL_LABEL, sub: `${ANNUAL_FORTUNE_YEAR}년 구체적인 흐름이 궁금해`, price: '1,100원', type: 'year_full' },
       { label: '이 일은 이루어질까?', sub: 'YES or NO, 지금 바로 확인해', price: '1,100원', type: 'yukim' },
     ],
     goonghap: [
@@ -202,7 +203,7 @@ export default function Result({ data, onBack, onGoonghap, onServiceChange, onUp
       { label: '이 일은 이루어질까?', sub: 'YES or NO, 지금 바로 확인해', price: '1,100원', type: 'yukim' },
     ],
     yukim: [
-      { label: '올해 운세 FULL', sub: '올해 전체 흐름이 궁금해', price: '1,100원', type: 'year_full' },
+      { label: ANNUAL_FULL_LABEL, sub: `${ANNUAL_FORTUNE_YEAR}년 전체 흐름이 궁금해`, price: '1,100원', type: 'year_full' },
       { label: '우리 궁합', sub: '우리 왜 이렇게 잘 맞아?', price: '2,200원', type: 'goonghap' },
     ],
   }
@@ -227,8 +228,8 @@ export default function Result({ data, onBack, onGoonghap, onServiceChange, onUp
           <div style={{ flex: 1, textAlign: 'center', color: '#a78bfa',
             fontWeight: '700', fontSize: '14px' }}>
             {isGoonghap ? '우리 궁합' :
-              serviceType === 'year' ? '올해 내 운세' :
-              serviceType === 'year_full' ? '올해 운세 FULL' :
+              serviceType === 'year' ? ANNUAL_LABEL :
+              serviceType === 'year_full' ? ANNUAL_FULL_LABEL :
               serviceType === 'life' ? '평생 운세' :
               serviceType === 'yukim' ? '이 일은 이루어질까?' : '운세 결과'}
           </div>
@@ -283,7 +284,7 @@ export default function Result({ data, onBack, onGoonghap, onServiceChange, onUp
                 <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: '20px' }}>→</div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px', marginBottom: '4px' }}>지금 이 시기</div>
+                <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px', marginBottom: '4px' }}>{isAnnualService(serviceType) ? `${ANNUAL_FORTUNE_YEAR}년의 기질` : '지금 이 시기'}</div>
                 <div style={{ color: '#f472b6', fontSize: '28px', fontWeight: '900' }}>{currentType}</div>
               </div>
             </div>
@@ -296,7 +297,7 @@ export default function Result({ data, onBack, onGoonghap, onServiceChange, onUp
                 fontSize: '13px', lineHeight: '1.7',
               }}>
                 타고난 기질은 <span style={{ color: '#a78bfa', fontWeight: '700' }}>{originType}</span>이지만
-                지금 이 시기에는 <span style={{ color: '#f472b6', fontWeight: '700' }}>{currentType}</span> 성향으로 살아가고 있어요.
+                {isAnnualService(serviceType) ? `${ANNUAL_FORTUNE_YEAR}년에는` : '지금 이 시기에는'} <span style={{ color: '#f472b6', fontWeight: '700' }}>{currentType}</span> {isAnnualService(serviceType) ? '성향이 나타날 수 있어요.' : '성향으로 살아가고 있어요.'}
                 삶의 흐름과 환경이 당신을 변화시키고 있는 거예요 🌙
               </div>
             ) : (
@@ -365,6 +366,7 @@ export default function Result({ data, onBack, onGoonghap, onServiceChange, onUp
             border: '1px solid rgba(150,80,255,0.3)',
             borderRadius: '16px', padding: '16px', marginBottom: '16px',
           }}>
+            <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: 700, marginBottom: 8 }}>📊 {ANNUAL_FORTUNE_YEAR}년 월별 에너지 흐름</div>
             <MonthlyWaveChart data={monthlyChart} />
           </div>
         )}
