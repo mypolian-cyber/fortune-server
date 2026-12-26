@@ -11,6 +11,10 @@ from app.engines.mbti_engine import (
     get_mbti_label, calculate_period_score
 )
 from app.services.gpt_service import generate_reading
+from app.engines.annual_calendar import (
+    ANNUAL_FORTUNE_YEAR, ANNUAL_SERVICES, ANNUAL_READING_VERSION, year_pillar
+)
+from app.engines.mbti_engine import DAEWOON_RATIO, get_vector
 from app.engines.monthly_engine import (
     get_monthly_chart_data,
     get_daewoon_chart_data
@@ -37,9 +41,10 @@ class SajuRequest(BaseModel):
 @router.post("/calculate")
 async def calculate_saju(req: SajuRequest, db: AsyncSession = Depends(get_db)):
     node_url = os.getenv("NODE_SERVICE_URL", "http://localhost:3001")
-    target_year = req.target_year or datetime.now().year
-    # year_full은 year와 동일한 사주 계산, 풀이만 다름
-    effective_service = 'year' if req.service_type == 'year_full' else req.service_type
+    is_annual = req.service_type in ANNUAL_SERVICES
+    # 공개 연간운세 상품은 오래된 브라우저가 2026을 보내도 2027년으로 고정.
+    target_year = ANNUAL_FORTUNE_YEAR if is_annual else (req.target_year or datetime.now().year)
+    annual_pillar = year_pillar(target_year) if is_annual else None
     cache_key = make_cache_key(req.year, req.month, req.day, req.hour, req.gender)
 
     # 1. 사주 캐시 확인
@@ -94,20 +99,32 @@ async def calculate_saju(req: SajuRequest, db: AsyncSession = Depends(get_db)):
     current_period_scores = origin_scores
 
     if daewoon:
-        now = datetime.now()
+        # 연간 상품의 대운은 대상 연도 말 기준. 연중 전환은 프롬프트에 별도 제공.
+        reference_year = target_year if is_annual else datetime.now().year
+        started = []
         for dw in daewoon:
             start = datetime.fromisoformat(
                 dw["startDate"].replace("Z", "+00:00")
             ).replace(tzinfo=None)
-            if start.year <= now.year:
-                current_daewoon = dw
-        if current_daewoon:
+            if start.year <= reference_year:
+                started.append((start, dw))
+        if started:
+            current_daewoon = max(started, key=lambda x: x[0])[1]
             ganzi = current_daewoon["ganzi"]
             stem = ganzi[0] if len(ganzi) > 0 else ""
             branch = ganzi[1] if len(ganzi) > 1 else ""
             current_period_scores = calculate_period_score(
-                origin_scores, {"stem": stem, "branch": branch}
+                origin_scores, {"stem": stem, "branch": branch}, annual_pillar
             )
+    if is_annual and not current_daewoon:
+        # 대운 미확정 시 기존 원국 가중치로 보충하되 세운은 실제 반영한다.
+        current_period_scores = {
+            axis: round(
+                value * (1 - DAEWOON_RATIO["sewoon_stem"] - DAEWOON_RATIO["sewoon_branch"])
+                + get_vector(annual_pillar["stem"])[axis] * DAEWOON_RATIO["sewoon_stem"]
+                + get_vector(annual_pillar["branch"])[axis] * DAEWOON_RATIO["sewoon_branch"], 1
+            ) for axis, value in origin_scores.items()
+        }
 
     daewoon_chart = get_daewoon_chart_data(origin_scores, mbti_type, daewoon_list=daewoon or [])
     mbti_data = {
@@ -120,8 +137,11 @@ async def calculate_saju(req: SajuRequest, db: AsyncSession = Depends(get_db)):
         "daewoon_chart": daewoon_chart,
     }
 
-    # 6. 풀이 캐시 확인
-    reading_cached = await get_reading_cache(db, cache_key, req.service_type, target_year)
+    # 차트와 AI 풀이가 반드시 동일 연도/동일 월주 데이터를 사용한다.
+    monthly_chart = get_monthly_chart_data(origin_scores, mbti_type, year=target_year)
+    # 과거 잘못된 2027년 캐시도 재사용하지 않도록 연간 풀이만 버전 분리.
+    reading_key = f"{cache_key}:{ANNUAL_READING_VERSION}" if is_annual else cache_key
+    reading_cached = await get_reading_cache(db, reading_key, req.service_type, target_year)
 
     if reading_cached:
         reading = reading_cached.reading
@@ -133,27 +153,15 @@ async def calculate_saju(req: SajuRequest, db: AsyncSession = Depends(get_db)):
             mbti_data=mbti_data,
             gender=req.gender,
             target_year=target_year,
+            monthly_chart=monthly_chart,
             daewoon_chart=daewoon_chart
         )
-        await set_reading_cache(db, cache_key, req.service_type, reading, target_year)
-
-    # 무료(year)는 차트 없음, 유료(year_full)는 차트 포함
-    is_free_year = req.service_type == 'year'
-
-    # 월별 파동 차트 (유료만)
-    monthly_chart = get_monthly_chart_data(
-        origin_scores, mbti_type,
-        year=target_year
-    )
-
-    # 대운 파동 차트
-    daewoon_chart = get_daewoon_chart_data(
-        origin_scores, mbti_type,
-        daewoon_list=daewoon or []
-    )
+        await set_reading_cache(db, reading_key, req.service_type, reading, target_year)
 
     return {
         "success": True,
+        "target_year": target_year,
+        "annual_pillar": annual_pillar,
         "cached": cached,
         "saju": {"pillars": pillars, "daewoon": daewoon},
         "mbti": mbti_data,
