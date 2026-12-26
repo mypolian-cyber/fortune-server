@@ -5,22 +5,7 @@
 from app.engines.mbti_engine import get_vector, score_to_mbti
 from app.services.prompt_principles import get_mbti_yongsin
 
-MONTHLY_STEMS = {
-    2026: {
-        1:  {"stem":"己","branch":"丑"},
-        2:  {"stem":"庚","branch":"申"},
-        3:  {"stem":"戊","branch":"子"},
-        4:  {"stem":"己","branch":"未"},
-        5:  {"stem":"己","branch":"丑"},
-        6:  {"stem":"庚","branch":"申"},
-        7:  {"stem":"庚","branch":"寅"},
-        8:  {"stem":"辛","branch":"酉"},
-        9:  {"stem":"壬","branch":"辰"},
-        10: {"stem":"壬","branch":"戌"},
-        11: {"stem":"癸","branch":"巳"},
-        12: {"stem":"癸","branch":"亥"},
-    }
-}
+from app.engines.annual_calendar import ANNUAL_FORTUNE_YEAR, monthly_pillars
 
 # MBTI 각 글자의 오행 성질
 # 각 글자가 어느 방향 벡터를 강화하는가
@@ -129,10 +114,10 @@ def calculate_monthly_wave(monthly: dict) -> dict:
 def get_monthly_chart_data(
     origin_scores: dict,
     origin_type: str,
-    year: int = 2026
+    year: int = ANNUAL_FORTUNE_YEAR
 ) -> list:
     """연간 월별 파동 차트 데이터"""
-    monthly_data = MONTHLY_STEMS.get(year, MONTHLY_STEMS[2026])
+    monthly_data = monthly_pillars(year)
     yongsin = get_mbti_yongsin(origin_type)
     chart = []
 
@@ -142,6 +127,7 @@ def get_monthly_chart_data(
         quality  = evaluate_monthly_quality(wolju, yongsin)
 
         chart.append({
+            "year":          year,
             "month":         f"{month}월",
             "month_num":     month,
             "wolju":         f"{wolju['stem']}{wolju['branch']}",
