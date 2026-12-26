@@ -11,7 +11,8 @@ test('year and lifetime restored data call the selected service, not stale state
       assert.equal(data.year, 1995)
       assert.equal(data.calendar, 'lunar')
       assert.equal(data.is_leap, true)
-      return { success: true, reading: 'test' }
+      assert.equal(data.target_year, type === 'year_full' ? 2027 : 2026)
+      return { success: true, reading: 'test', target_year: data.target_year }
     } }, 2026)
     assert.equal(result.form.service_type, type)
     assert.equal(result.reading, 'test')
@@ -40,4 +41,23 @@ test('question reading restores question and date, never invents a replacement',
 })
 test('failed content response is not treated as successfully delivered', async () => {
   await assert.rejects(fetchPaidResult('life', { form }, { calculateSaju: async () => ({ success: false }) }), /Result not ready/)
+})
+
+test('annual checkout recovery rejects a successful response with stale or missing year', async () => {
+  for (const result of [{ success: true, target_year: 2026 }, { success: true }]) {
+    await assert.rejects(fetchPaidResult('year_full', { form }, { calculateSaju: async () => result }), /2027년/)
+  }
+})
+test('annual result labels and request are fixed to the 2027 product', async () => {
+  const { ANNUAL_FORTUNE_YEAR, ANNUAL_LABEL, ANNUAL_FULL_LABEL, verifyAnnualResult } = await import('../src/services/fortuneYear.mjs')
+  assert.equal(ANNUAL_FORTUNE_YEAR, 2027)
+  assert.equal(ANNUAL_LABEL, '2027년 운세')
+  assert.equal(ANNUAL_FULL_LABEL, '2027년 운세 FULL')
+  assert.throws(() => verifyAnnualResult({ success: true, target_year: 2026 }), /2027년/)
+  const data = await fetchPaidResult('year_full', { form }, { calculateSaju: async request => {
+    assert.equal(request.target_year, 2027)
+    assert.equal(request.year, 1995)
+    return { success: true, target_year: 2027 }
+  } })
+  assert.equal(data.target_year, 2027)
 })
