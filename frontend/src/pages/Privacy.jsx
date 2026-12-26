@@ -1,3 +1,4 @@
+import { ANNUAL_LABEL, ANNUAL_FULL_LABEL } from '../services/fortuneYear.mjs'
 import React, { useState } from "react"
 
 export default function Privacy({ onBack, initialTab }) {
@@ -111,8 +112,8 @@ function Terms() {
       <Section title="제2조 (서비스의 내용)">
         <p>회사가 제공하는 서비스는 다음과 같습니다.</p>
         <ul style={s.ul}>
-          <li>올해 내 운세: 사주×MBTI 기반 무료 다이제스트 운세 (무료)</li>
-          <li>올해 운세 FULL: 월별 흐름과 상세 풀이를 제공하는 AI 기반 분석 (결제 화면에 표시된 금액)</li>
+          <li>{ANNUAL_LABEL}: 사주×MBTI 기반 무료 다이제스트 운세 (무료)</li>
+          <li>{ANNUAL_FULL_LABEL}: 월별 흐름과 상세 풀이를 제공하는 AI 기반 분석 (결제 화면에 표시된 금액)</li>
           <li>평생 운세: 생애 전반(10대~80대 이후)의 흐름을 분석하는 AI 기반 분석 (결제 화면에 표시된 금액)</li>
           <li>우리 궁합: 두 사람의 사주×MBTI를 비교 분석하는 AI 기반 궁합 분석 (결제 화면에 표시된 금액)</li>
           <li>이 일은 이루어질까?: 이용자의 질문에 대한 육임 기반 AI 분석 (결제 화면에 표시된 금액)</li>
