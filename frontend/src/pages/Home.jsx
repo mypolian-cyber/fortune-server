@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import usePaymentPrices from '../services/usePaymentPrices'
 import { calculateSaju } from '../services/api'
 
 const fontLink = document.createElement('link')
@@ -46,6 +47,7 @@ const LOADING_MESSAGES = [
 ]
 
 export default function Home({ onResult, onGoonghap, onYukim, onGoPrivacy, onGoContact }) {
+  const priceLabel = usePaymentPrices()
   const [loadingMsg, setLoadingMsg] = useState(0)
   const [form, setForm] = useState({
     year: '', month: '', day: '',
@@ -408,7 +410,7 @@ export default function Home({ onResult, onGoonghap, onYukim, onGoPrivacy, onGoC
                     `,
                     textShadow: 'none',
                     transform: 'translateY(-1px)',
-                  }}>{s.price}</span>
+                  }}>{priceLabel(s.value)}</span>
                 </button>
               )
             })}
